@@ -1,21 +1,23 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
-	"net/http"
 	"os"
-	"time"
+	"os/signal"
+	"syscall"
 
 	"go.uber.org/zap"
 
-	"github.com/stanivanovbg/sidero-fibonacci/internal/api"
+	"github.com/stanivanovbg/sidero-fibonacci/internal/service"
 )
 
 func main() {
-	addr := flag.String("addr", ":8080", "address the API listens on")
-	maxN := flag.Int("max-n", 1000, "largest accepted value of n")
+	var opts service.Options
 
+	flag.StringVar(&opts.Addr, "addr", ":8080", "address the API listens on")
+	flag.IntVar(&opts.MaxN, "max-n", 1000, "largest accepted value of n")
 	flag.Parse()
 
 	logger, err := zap.NewProduction()
@@ -24,16 +26,20 @@ func main() {
 		os.Exit(1)
 	}
 
-	server := &http.Server{
-		Addr:              *addr,
-		Handler:           api.NewHandler(api.Options{MaxN: *maxN}, logger),
-		ReadHeaderTimeout: 5 * time.Second,
+	if err := run(opts, logger); err != nil {
+		logger.Error("service failed", zap.Error(err))
+		os.Exit(1)
+	}
+}
+
+func run(opts service.Options, logger *zap.Logger) error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	svc, err := service.New(ctx, opts, logger)
+	if err != nil {
+		return err
 	}
 
-	logger.Info("listening", zap.String("addr", *addr))
-
-	err = server.ListenAndServe()
-
-	logger.Error("server stopped", zap.Error(err))
-	os.Exit(1)
+	return svc.Run(ctx)
 }
