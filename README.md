@@ -87,4 +87,4 @@ tests, which start the service and call it over HTTP.
 ## Not included
 
 Things I would add before running this for real, depending on where it runs: rate limiting,
-multi-arch and signed images with an SBOM, tracing, and automated dependency updates.
+multi-arch and signed images with an SBOM, and tracing.
