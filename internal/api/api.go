@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"go.uber.org/zap"
 
 	"github.com/stanivanovbg/sidero-fibonacci/internal/fibonacci"
@@ -16,22 +17,30 @@ type Options struct {
 	MaxN int
 }
 
-// NewHandler returns the handler serving the API.
-func NewHandler(opts Options, logger *zap.Logger) http.Handler {
+// NewHandler returns the handler serving the API, with its metrics registered in the given registry.
+func NewHandler(opts Options, logger *zap.Logger, registry prometheus.Registerer) http.Handler {
 	a := &api{
 		opts:   opts,
 		logger: logger,
+		duration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
+			Name: "http_request_duration_seconds",
+			Help: "Duration of HTTP requests.",
+		}, []string{"route", "code"}),
 	}
+
+	registry.MustRegister(a.duration)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /fibonacci", a.fibonacci)
+	mux.HandleFunc("GET /healthz", a.health)
 
-	return mux
+	return a.observe(mux)
 }
 
 type api struct {
-	logger *zap.Logger
-	opts   Options
+	logger   *zap.Logger
+	duration *prometheus.HistogramVec
+	opts     Options
 }
 
 type errorResponse struct {
@@ -64,6 +73,10 @@ func (a *api) fibonacci(w http.ResponseWriter, r *http.Request) {
 	}
 
 	a.writeJSON(w, http.StatusOK, seq)
+}
+
+func (a *api) health(w http.ResponseWriter, _ *http.Request) {
+	a.writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 func (a *api) badRequest(w http.ResponseWriter, message string) {

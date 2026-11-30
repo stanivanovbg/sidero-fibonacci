@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap/zaptest"
@@ -18,7 +19,7 @@ const maxN = 100
 func request(t *testing.T, method, target string) *httptest.ResponseRecorder {
 	t.Helper()
 
-	handler := api.NewHandler(api.Options{MaxN: maxN}, zaptest.NewLogger(t))
+	handler := api.NewHandler(api.Options{MaxN: maxN}, zaptest.NewLogger(t), prometheus.NewRegistry())
 
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), method, target, nil))
@@ -112,6 +113,15 @@ func TestFibonacciInvalidRequest(t *testing.T) {
 			assert.JSONEq(t, `{"error": "`+test.expected+`"}`, rec.Body.String())
 		})
 	}
+}
+
+func TestHealth(t *testing.T) {
+	t.Parallel()
+
+	rec := request(t, http.MethodGet, "/healthz")
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.JSONEq(t, `{"status": "ok"}`, rec.Body.String())
 }
 
 func TestRouting(t *testing.T) {
