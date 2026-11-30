@@ -13,6 +13,9 @@ import (
 	"github.com/stanivanovbg/sidero-fibonacci/internal/service"
 )
 
+// version is set at build time.
+var version = "dev"
+
 func main() {
 	var (
 		opts     service.Options
@@ -57,6 +60,8 @@ func run(opts service.Options, logger *zap.Logger) error {
 	if err != nil {
 		return err
 	}
+
+	logger.Info("starting", zap.String("version", version))
 
 	return svc.Run(ctx)
 }

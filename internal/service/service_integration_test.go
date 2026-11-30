@@ -63,7 +63,7 @@ func get(t *testing.T, url string) (int, string) {
 	resp, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
 
-	defer resp.Body.Close()
+	defer resp.Body.Close() //nolint:errcheck
 
 	body, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
@@ -108,7 +108,7 @@ func TestService(t *testing.T) {
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url+"/fibonacci?n=1", nil)
 	require.NoError(t, err)
 
-	_, err = http.DefaultClient.Do(req)
+	_, err = http.DefaultClient.Do(req) //nolint:bodyclose
 	require.Error(t, err)
 }
 

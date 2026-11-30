@@ -78,7 +78,7 @@ func New(ctx context.Context, opts Options, logger *zap.Logger) (*Service, error
 
 	metricsListener, err := listenConfig.Listen(ctx, "tcp", opts.MetricsAddr)
 	if err != nil {
-		apiListener.Close()
+		_ = apiListener.Close()
 
 		return nil, fmt.Errorf("failed to listen for metrics: %w", err)
 	}
